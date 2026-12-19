@@ -54,13 +54,17 @@ enum class NeonTheme(val pink: Color, val pinkSoft: Color, val cyan: Color, val 
 object Palette {
     /** Current neon theme; reading the neon colours below follows it. */
     var theme by mutableStateOf(NeonTheme.Neon)
+    /** True black backgrounds for OLED screens (pixels off: deeper blacks, less battery). */
+    var oled by mutableStateOf(false)
+    /** Hint-bar letters in Xbox colours (A green, B red, X blue, Y yellow), for Xbox-lettered pads. */
+    var xboxColors by mutableStateOf(false)
 
     val white = Color(0xFFFFFFFF)
     val black = Color(0xFF000000)
     val transparent = Color(0x00000000)
 
     // Synthwave base colors
-    val night = Color(0xFF0B0420)
+    val night: Color get() = if (oled) black else Color(0xFF0B0420)
     val deep = Color(0xFF160935)
     val violet = Color(0xFF2A0E5C)
     val pink: Color get() = theme.pink
@@ -77,7 +81,7 @@ object Palette {
     val chromeShadow = Color(0xFF2A0650)
 
     /** Page background: details, setup, settings. */
-    val page = night
+    val page: Color get() = night
     /** Chips and secondary rows. */
     val surface = Color(0xFF24104A)
     /** List rows and sidebars. */
@@ -90,7 +94,7 @@ object Palette {
     val inkBody = Color(0xFFE2D6F5)
     val inkFaint = Color(0xFF7F6AA8)
     /** Text on light fills (button glyphs, status badges). */
-    val inkOnLight = night
+    val inkOnLight: Color get() = night
 
     /** Controls that aren't tied to a system. */
     val accent: Color get() = pink
@@ -137,7 +141,7 @@ object Palette {
     val buttonTriangle = Color(0xFF2BD96B)
 
     /** Everest brand on the loading screen: the glow behind the mountain badge. */
-    val brandNavy = night
+    val brandNavy: Color get() = night
     val brandBlue: Color get() = pink
     val brandBlueLight: Color get() = pinkSoft
     val brandGlow: Color get() = pink.copy(alpha = 0.5f)

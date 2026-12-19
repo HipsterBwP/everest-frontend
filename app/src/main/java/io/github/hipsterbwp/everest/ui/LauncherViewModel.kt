@@ -425,6 +425,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             retroAchievements = withContext(Dispatchers.IO) { raAccount.load() }
             catalog = loaded.catalog
             applyConfig(loaded.config)
+            applyDeviceProfile()
             stats = loaded.stats
             library = loaded.library?.takeIf { it.rootUri == loaded.config.romsRoot }
             rebuildSystems()
@@ -594,6 +595,34 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun setSwapButtons(enabled: Boolean) = updateConfig { it.copy(swapButtons = enabled) }
 
     fun setButtonLabels(style: String) = updateConfig { it.copy(buttonLabels = style) }
+
+    /** Letters → Xbox colours → PlayStation symbols. */
+    fun cycleButtonLabels() = setButtonLabels(
+        when (config.buttonLabels) {
+            "letters" -> "xbox"
+            "xbox" -> "playstation"
+            else -> "letters"
+        },
+    )
+
+    fun setOledBlack(enabled: Boolean) = updateConfig { it.copy(oledBlack = enabled) }
+
+    fun setHighRefresh(enabled: Boolean) = updateConfig { it.copy(highRefresh = enabled) }
+
+    /**
+     * First start on a device: match it. AYN Odin handhelds (OLED, Xbox-lettered buttons) get true
+     * black and Xbox button colours; everything stays changeable in Settings afterwards.
+     */
+    private fun applyDeviceProfile() {
+        if (config.deviceProfile != null) return
+        val id = listOf(android.os.Build.MANUFACTURER, android.os.Build.BRAND, android.os.Build.MODEL, android.os.Build.DEVICE)
+            .joinToString(" ").lowercase()
+        when {
+            "odin" in id || "ayn" in id -> updateConfig { it.copy(deviceProfile = "odin", buttonLabels = "xbox", oledBlack = true) }
+            "retroid" in id -> updateConfig { it.copy(deviceProfile = "retroid") }
+            else -> updateConfig { it.copy(deviceProfile = "other") }
+        }
+    }
 
     fun cycleScreensaver() = updateConfig { cfg ->
         val next = SCREENSAVER_STEPS[(SCREENSAVER_STEPS.indexOf(cfg.screensaverMinutes) + 1) % SCREENSAVER_STEPS.size]

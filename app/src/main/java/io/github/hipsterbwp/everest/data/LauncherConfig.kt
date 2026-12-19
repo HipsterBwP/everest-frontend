@@ -43,6 +43,12 @@ data class LauncherConfig(
     val swapButtons: Boolean = false,
     /** Hint glyphs: "letters" (A B X Y) or "playstation" (✕ ○ □ △). */
     val buttonLabels: String = "letters",
+    /** True black backgrounds for OLED screens. */
+    val oledBlack: Boolean = false,
+    /** Run at the screen's fastest refresh rate (120 Hz panels) for smoother motion. */
+    val highRefresh: Boolean = true,
+    /** The device profile already applied on first start ("odin", "retroid", "other"); null = not yet. */
+    val deviceProfile: String? = null,
     /** Minutes idle before the screensaver; 0 turns it off. */
     val screensaverMinutes: Int = 5,
     /** Background music while browsing, and its volume in percent (0–100). */

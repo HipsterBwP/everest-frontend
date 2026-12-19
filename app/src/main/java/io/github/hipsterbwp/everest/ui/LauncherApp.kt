@@ -94,7 +94,11 @@ fun LauncherApp(vm: LauncherViewModel) {
         season == Season.Winter -> NeonTheme.Frost
         else -> NeonTheme.Neon
     }
-    SideEffect { Palette.theme = theme }
+    SideEffect {
+        Palette.theme = theme
+        Palette.oled = vm.config.oledBlack
+        Palette.xboxColors = vm.config.buttonLabels == "xbox"
+    }
     val sky = SkySettings(vm.config.scene, vm.config.liveSky)
 
     Box(Modifier.fillMaxSize().background(Palette.night)) {

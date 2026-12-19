@@ -525,6 +525,12 @@ private fun appearanceItems(vm: LauncherViewModel, accent: Color, importArt: () 
                 )
             }
         },
+        toggle("oled", "True black (OLED)", "Pure black backgrounds: deeper on OLED screens like the Odin, and easier on the battery", c.oledBlack, accent) {
+            vm.setOledBlack(!c.oledBlack)
+        },
+        toggle("refresh", "Smooth motion", "Use the screen's fastest refresh rate (120 Hz screens) for smoother scrolling and animation", c.highRefresh, accent) {
+            vm.setHighRefresh(!c.highRefresh)
+        },
         toggle("seasonal", "Seasonal events", "Halloween, winter and New Year looks, and console birthdays", c.seasonal, accent) {
             vm.setSeasonal(!c.seasonal)
         },
@@ -842,13 +848,20 @@ private fun controlsItems(vm: LauncherViewModel, accent: Color): List<Item> {
                 Txt(if (cfg.swapButtons) "Right" else "Bottom", Type.labelStrong, Palette.ink)
             }
         },
-        Item("labels", onA = { vm.setButtonLabels(if (cfg.buttonLabels == "playstation") "letters" else "playstation") }, aLabel = "Toggle") { focused ->
+        Item("labels", onA = { vm.cycleButtonLabels() }, aLabel = "Change") { focused ->
             ListRow(focused, accent) {
                 Column(Modifier.weight(1f)) {
                     Txt("Button labels", Type.rowTitle, Palette.ink)
                     Txt("What the hints at the bottom show", Type.label, Palette.inkSecondary)
                 }
-                Txt(if (cfg.buttonLabels == "playstation") "✕ ○ □ △" else "A B X Y", Type.labelStrong, Palette.ink)
+                Txt(
+                    when (cfg.buttonLabels) {
+                        "playstation" -> "✕ ○ □ △"
+                        "xbox" -> "A B X Y · Xbox colours"
+                        else -> "A B X Y"
+                    },
+                    Type.labelStrong, Palette.ink,
+                )
             }
         },
         Item("screensaver", onA = { vm.cycleScreensaver() }, aLabel = "Change") { focused ->

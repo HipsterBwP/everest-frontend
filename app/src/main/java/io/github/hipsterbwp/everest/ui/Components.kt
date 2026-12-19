@@ -380,13 +380,27 @@ private fun faceColor(button: Pad, label: String): Color? = when (label) {
     else -> letterColor(button)
 }
 
-private fun letterColor(button: Pad): Color? = when (button) {
+private fun letterColor(button: Pad): Color? = if (Palette.xboxColors) xboxColor(button) else when (button) {
     Pad.A -> Palette.buttonA
     Pad.B -> Palette.buttonB
     Pad.X -> Palette.buttonX
     Pad.Y -> Palette.buttonY
     else -> null
 }
+
+/** The colours printed on Xbox-style A/B/X/Y buttons. */
+private fun xboxColor(button: Pad): Color? = when (button) {
+    Pad.A -> XBOX_A
+    Pad.B -> XBOX_B
+    Pad.X -> XBOX_X
+    Pad.Y -> XBOX_Y
+    else -> null
+}
+
+private val XBOX_A = Color(0xFF5DC21E)
+private val XBOX_B = Color(0xFFE8352E)
+private val XBOX_X = Color(0xFF2D7FF9)
+private val XBOX_Y = Color(0xFFF7C600)
 
 private const val HINT_FADE = 0.92f
 private const val PILL_EDGE = 0.45f

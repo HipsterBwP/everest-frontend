@@ -22,6 +22,12 @@ Everest now installs as its own app (`io.github.hipsterbwp.everest`), next to th
 To keep your settings, copy `launcher-config.json` from `Android/data/io.github.hipsterbwp.rp5launcher/files/`
 into `Android/data/io.github.hipsterbwp.everest/files/` before the first scan. Play stats start fresh.
 
+### AYN Odin 3
+
+Everest recognises AYN Odin handhelds on first start and switches to Xbox-coloured A/B/X/Y hints and true
+black backgrounds for the OLED screen. Both are in Settings (Controls › Button labels, Appearance › True
+black), along with Smooth motion, which runs at the screen's fastest refresh rate.
+
 ## First run
 
 1. Pick your ROMs folder in the Android folder picker. Each subfolder is a system, named like

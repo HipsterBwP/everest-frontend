@@ -87,6 +87,10 @@ class MainActivity : ComponentActivity() {
                 MusicSettings(vm.ready && cfg.music && !cfg.muted, BackgroundMusic.volume(cfg.musicLevel) * duck, cfg.romsRoot, cfg.musicOff, cfg.musicRepeat, theme)
             }.collect { m -> music.configure(m.on, m.volume, m.root?.let(Uri::parse), m.off, m.repeat, m.theme) }
         }
+        // Fastest refresh rate the screen offers at its current resolution (e.g. 120 Hz OLEDs).
+        lifecycleScope.launch {
+            snapshotFlow { vm.config.highRefresh }.collect(::preferFastRefresh)
+        }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
         setContent {
@@ -109,6 +113,16 @@ class MainActivity : ComponentActivity() {
         music.onResume()
         hideSystemBars()
         vm.onResumed()
+    }
+
+    private fun preferFastRefresh(on: Boolean) {
+        @Suppress("DEPRECATION")
+        val display = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display else windowManager.defaultDisplay) ?: return
+        val current = display.mode
+        val fastest = display.supportedModes
+            .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+            .maxByOrNull { it.refreshRate }
+        window.attributes = window.attributes.apply { preferredDisplayModeId = if (on && fastest != null) fastest.modeId else 0 }
     }
 
     private fun hideSystemBars() {
