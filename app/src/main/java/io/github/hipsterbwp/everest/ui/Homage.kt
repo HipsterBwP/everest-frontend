@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import io.github.hipsterbwp.everest.ui.theme.Motion
+import io.github.hipsterbwp.everest.ui.theme.SystemNeon
 import io.github.hipsterbwp.everest.ui.theme.Palette
 import io.github.hipsterbwp.everest.ui.theme.Radius
 import io.github.hipsterbwp.everest.ui.theme.Size
@@ -82,7 +83,7 @@ fun TributeIntro(system: String, vm: LauncherViewModel, onDone: () -> Unit) {
     LaunchedEffect(system) {
         if (system != "gb") vm.sound(bootSound(system))
         val length = when (system) {
-            "n64", "xbox" -> Motion.TRIBUTE_LONG_MS
+            "n64", "xbox", "ps3", "neogeo", "arcade", "mame", "fbneo" -> Motion.TRIBUTE_LONG_MS
             "ps2" -> Motion.TRIBUTE_PS2_MS
             else -> Motion.TRIBUTE_MS
         }
@@ -114,7 +115,23 @@ fun TributeIntro(system: String, vm: LauncherViewModel, onDone: () -> Unit) {
         "ps2" -> Ps2Tribute(p)
         "psp" -> PspTribute(p)
         "xbox" -> XboxTribute(p)
-        else -> WiiTribute(p)
+        "wii" -> WiiTribute(p)
+        "switch2" -> Switch2Tribute(p)
+        "ps3" -> Ps3Tribute(p)
+        "xbox360" -> Xbox360Tribute(p)
+        "wiiu" -> WiiUTribute(p)
+        "psvita" -> VitaTribute(p)
+        "saturn" -> SaturnTribute(p)
+        "mastersystem", "sg-1000" -> Sega8Tribute(p, light = false)
+        "gamegear" -> Sega8Tribute(p, light = true)
+        "segacd", "megacd" -> SegaCdTribute(p, "CD")
+        "sega32x" -> SegaCdTribute(p, "32X")
+        "neogeo", "neogeocd", "arcade", "mame", "fbneo" -> NeoGeoTribute(p)
+        "atari2600", "atari5200", "atari7800" -> AtariTribute(p)
+        "virtualboy" -> VirtualBoyTribute(p)
+        "pcengine", "tg16", "pcenginecd", "tg-cd" -> PcEngineTribute(p)
+        "fds" -> FdsTribute(p)
+        else -> GenericTribute(p, vm.system(system)?.info?.displayName ?: system, SystemNeon.forSystem(system))
     }
 }
 
@@ -135,7 +152,21 @@ private fun bootSound(system: String) = when (system) {
     "psp" -> UiSound.BootPsp
     "wii" -> UiSound.BootWii
     "xbox" -> UiSound.BootXbox
-    else -> UiSound.BootGb
+    "switch2" -> UiSound.BootSwitch2
+    "ps3" -> UiSound.BootPs3
+    "xbox360" -> UiSound.BootX360
+    "wiiu" -> UiSound.BootWiiU
+    "psvita" -> UiSound.BootVita
+    "saturn" -> UiSound.BootSaturn
+    "mastersystem", "sg-1000", "gamegear" -> UiSound.BootSega8
+    "segacd", "megacd", "sega32x" -> UiSound.BootSegaCd
+    "neogeo", "neogeocd", "arcade", "mame", "fbneo" -> UiSound.BootNeoGeo
+    "atari2600", "atari5200", "atari7800" -> UiSound.BootAtari
+    "virtualboy" -> UiSound.BootVb
+    "pcengine", "tg16", "pcenginecd", "tg-cd" -> UiSound.BootPce
+    "fds" -> UiSound.BootFds
+    "gb" -> UiSound.BootGb
+    else -> UiSound.BootGeneric
 }
 
 private const val GB_LAND = 0.55f

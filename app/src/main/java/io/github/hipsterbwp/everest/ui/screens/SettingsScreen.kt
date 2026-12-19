@@ -471,15 +471,13 @@ private fun screenScraperItems(vm: LauncherViewModel, accent: Color): List<Item>
     return listOf(
         field("user", "Username", c.user, secret = false, TextField.SsUser),
         field("password", "Password", c.password, secret = true, TextField.SsPassword),
-        field("devid", "Developer ID", c.devId, secret = false, TextField.SsDevId),
-        field("devpassword", "Developer password", c.devPassword, secret = true, TextField.SsDevPassword),
         Item("test", onA = { vm.testScreenScraper() }, aLabel = "Check") { focused ->
             ListRow(focused, accent) {
                 Column(Modifier.weight(1f)) {
                     Txt("Check sign-in", Type.rowTitle, Palette.ink)
                     Txt(
                         vm.screenScraperStatus ?: if (c.complete) "Ready. Run Scraper › Download missing art." else "Not signed in",
-                        Type.label, Palette.inkSecondary, maxLines = 2,
+                        Type.label, Palette.inkSecondary, maxLines = 3,
                     )
                 }
             }
@@ -487,12 +485,19 @@ private fun screenScraperItems(vm: LauncherViewModel, accent: Color): List<Item>
         Item("about") { _ ->
             ListRow(false, accent, background = Palette.surface) {
                 Txt(
-                    "ScreenScraper needs your free account (screenscraper.fr) and a developer ID, which apps " +
-                        "must request on the ScreenScraper forum. Credentials stay on this device.",
+                    "Sign in with your free screenscraper.fr account, check it, then run Scraper › Download missing art. " +
+                        "Your login stays on this device.",
                     Type.label, Palette.inkBody, maxLines = 3,
                 )
             }
         },
+        Item("advanced") { _ ->
+            ListRow(false, accent, background = Palette.surface) {
+                Txt("ADVANCED · OPTIONAL", Type.hint, Palette.inkSecondary)
+            }
+        },
+        field("devid", "Developer ID (optional)", c.devId, secret = false, TextField.SsDevId),
+        field("devpassword", "Developer password (optional)", c.devPassword, secret = true, TextField.SsDevPassword),
     )
 }
 
@@ -789,6 +794,7 @@ private val SOUND_NAMES = mapOf(
     UiSound.BootNes to "Title card", UiSound.BootSnes to "Super chord", UiSound.BootSwitch to "Click",
     UiSound.BootPs2 to "Tower drone", UiSound.BootPsp to "Light wave", UiSound.BootWii to "Channel chime",
     UiSound.Insert to "Cartridge in", UiSound.Disc to "Disc spin-up", UiSound.Blow to "Blow on the cartridge", UiSound.BootXbox to "Green core",
+    UiSound.BootSwitch2 to "Magnetic snap", UiSound.BootPs3 to "Orchestral swell", UiSound.BootX360 to "Bright core", UiSound.BootWiiU to "Cheerful pop", UiSound.BootVita to "Bubble rise", UiSound.BootSaturn to "Planet chord", UiSound.BootSega8 to "Blue chime", UiSound.BootSegaCd to "Disc spin", UiSound.BootNeoGeo to "Arcade hit", UiSound.BootAtari to "Atari bloop", UiSound.BootVb to "Red buzz", UiSound.BootPce to "Turbo arpeggio", UiSound.BootFds to "Disk chime", UiSound.BootGeneric to "Power-on",
 )
 
 @Composable

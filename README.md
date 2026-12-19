@@ -96,9 +96,9 @@ and opens Android's setting to make Everest Frontend the home screen (the Home b
 
 - **Era skins**: game lists dress up as their console — Game Boy dot-matrix green, Virtual Boy red
   scanlines, NES grey, PlayStation grey and blue, Dreamcast orange swirl, Xbox green core (Settings › Appearance).
-- **Start-up tributes**: opening any of your consoles (Game Boy family, DS, 3DS, NES, SNES, N64, GameCube, Wii,
-  Switch, PlayStation, PS2, PSP, Mega Drive, Dreamcast, Xbox) plays an Everest-branded nod
-  to its power-on screen, once a day or every time (Settings › Controls). Any button skips it.
+- **Start-up tributes**: every console gets an Everest-branded nod to its power-on screen when you open
+  it — its own for the Nintendo, Sony, Sega, Microsoft, Atari, NEC and SNK consoles, a general one for the
+  rest — once a day or every time (Settings › Controls). Any button skips it.
 - **This Day in Gaming History**: a console launch or landmark release from today's date on the title
   screen and in attract mode.
 - **Sound Test**: Settings › Sound lists every sound effect (SE 01…) to play, next to the music (BGM 01…).
@@ -142,6 +142,12 @@ called `_art` inside your ROMs folder and rescan from Settings › Library. An `
 in the ROMs folder works too. The console screen shows them full screen. Wide 1920×1080 pictures look best; keep the main subject in the
 right half, since the logo rail and info panel cover the left. Settings › Appearance switches between your
 pictures, the best-selling game's cover and the console on its own, and sets the blur and colour tint.
+
+## Adding emulators
+
+Each console's emulator picker (X on a game, or Settings › Emulators) lists ES-DE's known emulators.
+Press **Y · Add an emulator app** to use any installed app (Peanuts, Banana, a new fork…); Everest opens it
+with the game's file. X removes one you added. Nintendo Switch 2 (`switch2` folder) starts with none.
 
 ## Emulators and the config file
 

@@ -122,7 +122,7 @@ val CONSOLE_BIRTHDAYS: Map<String, LocalDate> = mapOf(
     "gbc" to LocalDate.of(1998, 10, 21), "gba" to LocalDate.of(2001, 3, 21),
     "nds" to LocalDate.of(2004, 11, 21), "n3ds" to LocalDate.of(2011, 2, 26),
     "gc" to LocalDate.of(2001, 9, 14), "wii" to LocalDate.of(2006, 11, 19),
-    "switch" to LocalDate.of(2017, 3, 3), "virtualboy" to LocalDate.of(1995, 7, 21),
+    "switch" to LocalDate.of(2017, 3, 3), "switch2" to LocalDate.of(2025, 6, 5), "virtualboy" to LocalDate.of(1995, 7, 21),
     "psx" to LocalDate.of(1994, 12, 3), "ps2" to LocalDate.of(2000, 3, 4), "psp" to LocalDate.of(2004, 12, 12),
     "megadrive" to LocalDate.of(1988, 10, 29), "genesis" to LocalDate.of(1988, 10, 29),
     "mastersystem" to LocalDate.of(1985, 10, 20), "gamegear" to LocalDate.of(1990, 10, 6),

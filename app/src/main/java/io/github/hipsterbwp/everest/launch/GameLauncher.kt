@@ -1,5 +1,6 @@
 package io.github.hipsterbwp.everest.launch
 
+import io.github.hipsterbwp.everest.data.EsdeCatalog
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ComponentName
@@ -61,6 +62,7 @@ class GameLauncher(private val context: Context) {
         command.emulatorName?.let { findRules[it]?.firstOrNull()?.substringBefore('/') }
 
     private fun resolveEntry(entry: String): InstalledEmulator? {
+        if (entry.startsWith(EsdeCatalog.LABEL_PREFIX)) return findByLabel(entry.removePrefix(EsdeCatalog.LABEL_PREFIX))
         val pkg = entry.substringBefore('/')
         val rawActivity = entry.substringAfter('/', "")
         if (pkg.isEmpty() || rawActivity.isEmpty()) return null
@@ -69,8 +71,28 @@ class GameLauncher(private val context: Context) {
             context.packageManager.getActivityInfo(ComponentName(pkg, activity), 0)
             InstalledEmulator(pkg, activity)
         } catch (_: PackageManager.NameNotFoundException) {
-            null
+            // The app is installed but a new version renamed the activity: use its main screen.
+            context.packageManager.getLaunchIntentForPackage(pkg)?.component?.let { InstalledEmulator(it.packageName, it.className) }
         }
+    }
+
+    /** An installed app whose drawer name is [label] (exactly, else starting with it), ignoring case. */
+    private fun findByLabel(label: String): InstalledEmulator? {
+        val apps = launchableApps()
+        val match = apps.firstOrNull { it.label.equals(label, ignoreCase = true) }
+            ?: apps.firstOrNull { it.label.startsWith(label, ignoreCase = true) }
+        return match?.let { InstalledEmulator(it.pkg, it.activity) }
+    }
+
+    /** Every app with a launcher icon (not Everest itself), by name. */
+    fun launchableApps(): List<InstalledApp> {
+        val pm = context.packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return pm.queryIntentActivities(intent, 0)
+            .filter { it.activityInfo.packageName != context.packageName }
+            .map { InstalledApp(it.loadLabel(pm).toString(), it.activityInfo.packageName, it.activityInfo.name) }
+            .distinctBy { it.pkg }
+            .sortedBy { it.label.lowercase() }
     }
 
     fun launch(game: Game, command: CommandDef, romsRoot: Uri): LaunchResult {
@@ -257,3 +279,6 @@ class GameLauncher(private val context: Context) {
         }
     }
 }
+
+/** An installed app that can be added as an emulator. */
+data class InstalledApp(val label: String, val pkg: String, val activity: String)

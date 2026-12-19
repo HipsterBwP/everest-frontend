@@ -8,7 +8,8 @@ import io.github.hipsterbwp.everest.R
 
 enum class UiSound { Move, Select, Back, Tab, Launch, Error, Achievement, Secret, Challenger, OneUp, BootGb, BootPs, BootGc, BootDc,
     BootGba, BootGbc, BootMd, BootThreeDs, BootN64, BootNds, BootNes, BootSwitch, BootPs2, BootPsp, BootSnes, BootWii,
-    Insert, Disc, Blow, BootXbox }
+    Insert, Disc, Blow, BootXbox,
+    BootSwitch2, BootPs3, BootX360, BootWiiU, BootVita, BootSaturn, BootSega8, BootSegaCd, BootNeoGeo, BootAtari, BootVb, BootPce, BootFds, BootGeneric }
 
 /** Short 8-bit navigation sounds (synthesized by tools/music/sfx.py). Toggle and volume live in config. */
 class UiSounds(context: Context) {
@@ -53,6 +54,20 @@ class UiSounds(context: Context) {
         UiSound.Disc to pool.load(context, R.raw.ui_disc, 1),
         UiSound.Blow to pool.load(context, R.raw.ui_blow, 1),
         UiSound.BootXbox to pool.load(context, R.raw.ui_boot_xbox, 1),
+        UiSound.BootSwitch2 to pool.load(context, R.raw.ui_boot_switch2, 1),
+        UiSound.BootPs3 to pool.load(context, R.raw.ui_boot_ps3, 1),
+        UiSound.BootX360 to pool.load(context, R.raw.ui_boot_x360, 1),
+        UiSound.BootWiiU to pool.load(context, R.raw.ui_boot_wiiu, 1),
+        UiSound.BootVita to pool.load(context, R.raw.ui_boot_vita, 1),
+        UiSound.BootSaturn to pool.load(context, R.raw.ui_boot_saturn, 1),
+        UiSound.BootSega8 to pool.load(context, R.raw.ui_boot_sega8, 1),
+        UiSound.BootSegaCd to pool.load(context, R.raw.ui_boot_segacd, 1),
+        UiSound.BootNeoGeo to pool.load(context, R.raw.ui_boot_neogeo, 1),
+        UiSound.BootAtari to pool.load(context, R.raw.ui_boot_atari, 1),
+        UiSound.BootVb to pool.load(context, R.raw.ui_boot_vb, 1),
+        UiSound.BootPce to pool.load(context, R.raw.ui_boot_pce, 1),
+        UiSound.BootFds to pool.load(context, R.raw.ui_boot_fds, 1),
+        UiSound.BootGeneric to pool.load(context, R.raw.ui_boot_generic, 1),
     )
 
     private var lastMoveAt = 0L

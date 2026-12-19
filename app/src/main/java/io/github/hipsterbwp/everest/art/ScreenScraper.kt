@@ -12,13 +12,16 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * ScreenScraper.fr credentials, kept in app-private preferences (never in the editable config
- * file). The API needs both a developer ID/password and the player's own free account.
+ * file). Signing in needs the player's own free account; a developer ID/password is optional and only
+ * sent when filled in (Settings › ScreenScraper › Advanced).
  */
 class ScreenScraperAccount(context: Context) {
     private val prefs = context.getSharedPreferences("screenscraper", Context.MODE_PRIVATE)
 
     data class Credentials(val user: String, val password: String, val devId: String, val devPassword: String) {
-        val complete: Boolean get() = listOf(user, password, devId, devPassword).all { it.isNotBlank() }
+        val complete: Boolean get() = user.isNotBlank() && password.isNotBlank()
+
+        val hasDevId: Boolean get() = devId.isNotBlank() && devPassword.isNotBlank()
     }
 
     fun load() = Credentials(
@@ -71,14 +74,18 @@ class ScreenScraper(private val creds: ScreenScraperAccount.Credentials) {
     private val json = Json { ignoreUnknownKeys = true }
 
     private fun url(endpoint: String, extra: Map<String, String>): String {
-        val params = linkedMapOf(
-            "devid" to creds.devId,
-            "devpassword" to creds.devPassword,
+        val params = linkedMapOf<String, String>()
+        if (creds.hasDevId) {
+            params["devid"] = creds.devId
+            params["devpassword"] = creds.devPassword
+        }
+        params += linkedMapOf(
             "softname" to SOFTNAME,
             "output" to "json",
             "ssid" to creds.user,
             "sspassword" to creds.password,
-        ) + extra
+        )
+        params += extra
         return "$BASE/$endpoint?" + params.entries.joinToString("&") { (k, v) -> "$k=${Http.segment(v)}" }
     }
 

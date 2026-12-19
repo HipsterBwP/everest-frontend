@@ -49,6 +49,10 @@ object SystemMeta {
         "wonderswancolor" to SystemInfo("WonderSwan Color", "WSC", "Bandai", 2000),
         "xbox" to SystemInfo("Xbox", "XBOX", "Microsoft", 2001),
         "xbox360" to SystemInfo("Xbox 360", "X360", "Microsoft", 2005),
+        "switch" to SystemInfo("Nintendo Switch", "NSW", "Nintendo", 2017),
+        "switch2" to SystemInfo("Nintendo Switch 2", "NS2", "Nintendo", 2025),
+        "ps3" to SystemInfo("PlayStation 3", "PS3", "Sony", 2006),
+        "wiiu" to SystemInfo("Wii U", "WIIU", "Nintendo", 2012),
     )
 
     /** Common folder names people use that differ from ES-DE's. */
@@ -67,6 +71,11 @@ object SystemMeta {
         "ds" to "nds",
         "3ds" to "n3ds",
         "gamecube" to "gc",
+        "nintendoswitch2" to "switch2",
+        "switch-2" to "switch2",
+        "switch_2" to "switch2",
+        "ns2" to "switch2",
+        "nintendoswitch" to "switch",
         "microsoftxbox" to "xbox",
         "originalxbox" to "xbox",
         "ogxbox" to "xbox",

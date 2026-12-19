@@ -40,6 +40,8 @@ import io.github.hipsterbwp.everest.data.LibraryScanner
 import io.github.hipsterbwp.everest.data.LibraryStore
 import io.github.hipsterbwp.everest.data.StatsFile
 import io.github.hipsterbwp.everest.data.Progress
+import io.github.hipsterbwp.everest.data.CommandConfig
+import io.github.hipsterbwp.everest.launch.InstalledApp
 import io.github.hipsterbwp.everest.data.SessionLog
 import io.github.hipsterbwp.everest.data.SystemDef
 import io.github.hipsterbwp.everest.data.SystemInfo
@@ -77,6 +79,8 @@ sealed interface Dialog {
     data class LaunchError(val system: String, val game: Game?, val problem: LaunchProblem) : Dialog
     data class Message(val title: String, val body: String) : Dialog
     data object Update : Dialog
+    /** Pick any installed app as an emulator for [system]. */
+    data class AppPicker(val system: String) : Dialog
     /** On-screen-keyboard entry for one setting. */
     data class TextInput(val field: TextField, val title: String, val initial: String, val secret: Boolean) : Dialog
 }
@@ -1141,7 +1145,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun testScreenScraper() {
         val c = screenScraper
         if (!c.complete) {
-            screenScraperStatus = "Fill in all four fields first."
+            screenScraperStatus = "Enter your ScreenScraper username and password first."
             return
         }
         screenScraperStatus = "Checking…"
@@ -1150,7 +1154,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                 try {
                     ScreenScraper(c).testLogin()
                 } catch (e: ScreenScraperStop) {
-                    e.message
+                    // Without a developer ID ScreenScraper may turn the request away even with a good login.
+                    if (!c.hasDevId) "${e.message} If your username and password are right, ScreenScraper may want a developer ID: see Advanced below." else e.message
                 } catch (e: Exception) {
                     "Couldn't reach ScreenScraper: ${e.message ?: e.javaClass.simpleName}"
                 }
@@ -1225,6 +1230,36 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     fun isInstalled(command: CommandDef): Boolean = launcher.isInstalled(command)
 
+    /** Installed apps with an icon, for adding one as an emulator. */
+    fun installedApps(): List<InstalledApp> = launcher.launchableApps()
+
+    /** Emulators you added from the picker have labels ending in this. */
+    fun isAddedApp(command: CommandDef): Boolean = command.label.endsWith(ADDED_SUFFIX)
+
+    /**
+     * Adds [app] as an emulator for [system] and picks it: the ROM is handed over the way most
+     * standalone emulators accept it (a VIEW intent with the file's URI).
+     */
+    fun addEmulatorApp(system: String, app: InstalledApp) {
+        val name = "APP-" + app.pkg.uppercase().replace(Regex("[^A-Z0-9]"), "-")
+        val label = app.label + ADDED_SUFFIX
+        val command = CommandConfig(label, "%EMULATOR_$name% %ACTION%=android.intent.action.VIEW %DATA%=%ROMSAF%")
+        updateConfig { cfg ->
+            cfg.copy(emulators = cfg.emulators + (name to listOf("${app.pkg}/${app.activity}")))
+                .withSystem(system) { s -> s.copy(commands = s.commands.filterNot { it.label == label } + command, emulator = label) }
+        }
+        toast(Toast("Emulator added", app.label, "Now used for ${system(system)?.info?.displayName ?: system}", UiSound.Select))
+    }
+
+    fun removeEmulatorApp(system: String, command: CommandDef) {
+        if (!isAddedApp(command)) return
+        updateConfig { cfg ->
+            cfg.withSystem(system) { s ->
+                s.copy(commands = s.commands.filterNot { it.label == command.label }, emulator = s.emulator.takeIf { it != command.label })
+            }
+        }
+    }
+
     fun chooseEmulator(system: String, command: CommandDef) =
         updateConfig { cfg -> cfg.withSystem(system) { it.copy(emulator = command.label) } }
 
@@ -1270,7 +1305,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     /** Opens a console's games, with its start-up tribute first when that's due. */
     fun openSystem(name: String) {
         push(Screen.Games(name))
-        if (name !in TRIBUTES) return
+        // Every console has a start-up tribute (its own, or the general one).
         val today = java.time.LocalDate.now().toString()
         if (today != tributeDay) { tributesToday.clear(); tributeDay = today }
         val due = when (config.bootTributes) {
@@ -1760,12 +1795,6 @@ enum class Unlock(val key: String, val title: String, val cost: Int, val scene: 
 /** Character sheet: LV from games beaten, HP from hours played, EXP towards the next credit. */
 data class RpgStatus(val name: String, val level: Int, val hours: Long, val exp: Float, val gold: Int, val items: Int)
 
-/** Consoles with a start-up tribute. */
-val TRIBUTES = setOf(
-    "gb", "gbc", "gba", "nds", "n3ds", "nes", "famicom", "snes", "sfc", "n64", "gc", "wii", "switch",
-    "psx", "ps2", "psp", "megadrive", "genesis", "dreamcast", "xbox",
-)
-
 private val KONAMI = listOf(Pad.Up, Pad.Up, Pad.Down, Pad.Down, Pad.Left, Pad.Right, Pad.Left, Pad.Right, Pad.B, Pad.A)
 private const val INITIALS = 3
 private const val HIGH_SCORES = 10
@@ -1773,6 +1802,7 @@ private const val HIGH_SCORES = 10
 private const val CREDIT_MS = 10L * 60 * 1000
 private const val HOUR_MS = 60L * 60 * 1000
 private const val MAX_SESSIONS = 3000
+private const val ADDED_SUFFIX = " (Added)"
 private const val GLITCH_ODDS = 40
 private const val NAP_MS = 60_000L
 /** Spreads consecutive days across the library (a large prime). */
@@ -1791,7 +1821,7 @@ enum class Media(val cartridge: Boolean) {
     companion object {
         fun forSystem(system: String): Media? = when (system) {
             "nes", "famicom", "snes", "sfc", "n64", "megadrive", "genesis", "mastersystem", "atari2600", "atari7800", "pcengine", "tg16" -> Cartridge
-            "gb", "gbc", "gba", "nds", "n3ds", "switch", "virtualboy", "gamegear", "ngp", "ngpc", "atarilynx", "wonderswan", "wonderswancolor" -> HandheldCart
+            "gb", "gbc", "gba", "nds", "n3ds", "switch", "switch2", "virtualboy", "gamegear", "ngp", "ngpc", "atarilynx", "wonderswan", "wonderswancolor" -> HandheldCart
             "psx", "ps2", "gc", "wii", "dreamcast", "saturn", "segacd", "3do", "pcenginecd", "xbox", "xbox360" -> Disc
             "psp" -> Umd
             else -> null

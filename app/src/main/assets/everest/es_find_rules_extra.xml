@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!-- Everest's own emulator find rules, in ES-DE's format. Besides "androidpackage" (package/activity),
+     an "androidlabel" rule finds an installed app by the name it shows in the app drawer. -->
+<ruleList>
+    <emulator name="XENDROID-PLUS">
+        <!-- Microsoft Xbox 360 emulator XenDroid+ -->
+        <rule type="androidlabel">
+            <entry>XenDroid+</entry>
+        </rule>
+    </emulator>
+</ruleList>

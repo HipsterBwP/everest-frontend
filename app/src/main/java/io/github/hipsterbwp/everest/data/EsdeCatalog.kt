@@ -29,10 +29,19 @@ class EsdeCatalog(
 
     companion object {
         fun load(assets: AssetManager): EsdeCatalog {
-            val systems = assets.open("esde/es_systems.xml").use(::parseSystems)
-            val emulators = assets.open("esde/es_find_rules.xml").use(::parseFindRules)
+            val esde = assets.open("esde/es_systems.xml").use(::parseSystems)
+            // Everest's own additions: new systems (Switch 2…) and extra launch options for ES-DE's.
+            val extra = runCatching { assets.open("everest/es_systems_extra.xml").use(::parseSystems) }.getOrDefault(emptyList())
+            val systems = esde.map { s ->
+                extra.firstOrNull { it.name == s.name }?.let { e -> s.copy(commands = s.commands + e.commands) } ?: s
+            } + extra.filter { e -> esde.none { it.name == e.name } }
+            val emulators = assets.open("esde/es_find_rules.xml").use(::parseFindRules) +
+                runCatching { assets.open("everest/es_find_rules_extra.xml").use(::parseFindRules) }.getOrDefault(emptyMap())
             return EsdeCatalog(systems, emulators)
         }
+
+        /** Find-rule entries that name an app by its label rather than its package. */
+        const val LABEL_PREFIX = "label:"
 
         private fun parser(input: InputStream): XmlPullParser =
             Xml.newPullParser().apply {
@@ -95,6 +104,7 @@ class EsdeCatalog(
             val out = LinkedHashMap<String, MutableList<String>>()
             var emulator: String? = null
             var inPackageRule = false
+            var inLabelRule = false
             var text = StringBuilder()
             while (p.next() != XmlPullParser.END_DOCUMENT) {
                 when (p.eventType) {
@@ -102,15 +112,24 @@ class EsdeCatalog(
                         text = StringBuilder()
                         when (p.name) {
                             "emulator" -> emulator = p.getAttributeValue(null, "name")
-                            "rule" -> inPackageRule = p.getAttributeValue(null, "type") == "androidpackage"
+                            "rule" -> {
+                                val type = p.getAttributeValue(null, "type")
+                                inPackageRule = type == "androidpackage"
+                                inLabelRule = type == "androidlabel"
+                            }
                         }
                     }
                     XmlPullParser.TEXT -> text.append(p.text)
                     XmlPullParser.END_TAG -> when (p.name) {
-                        "entry" -> if (inPackageRule && emulator != null) {
-                            out.getOrPut(emulator) { ArrayList() } += text.toString().trim()
+                        "entry" -> if (emulator != null) {
+                            // Label rules are kept as "label:<app name>" and resolved by app name.
+                            if (inPackageRule) out.getOrPut(emulator) { ArrayList() } += text.toString().trim()
+                            if (inLabelRule) out.getOrPut(emulator) { ArrayList() } += LABEL_PREFIX + text.toString().trim()
                         }
-                        "rule" -> inPackageRule = false
+                        "rule" -> {
+                            inPackageRule = false
+                            inLabelRule = false
+                        }
                         "emulator" -> emulator = null
                     }
                 }

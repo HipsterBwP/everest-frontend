@@ -47,6 +47,7 @@ import io.github.hipsterbwp.everest.ui.Dialog
 import io.github.hipsterbwp.everest.ui.Hint
 import io.github.hipsterbwp.everest.ui.HintBar
 import io.github.hipsterbwp.everest.ui.LauncherViewModel
+import io.github.hipsterbwp.everest.ui.accelerated
 import io.github.hipsterbwp.everest.ui.Media
 import io.github.hipsterbwp.everest.ui.ListRow
 import io.github.hipsterbwp.everest.ui.Pad
@@ -72,6 +73,7 @@ fun DialogHost(vm: LauncherViewModel) {
         is Dialog.CollectionPicker -> CollectionPicker(vm, d)
         is Dialog.MatchPicker -> MatchPicker(vm, d)
         is Dialog.LaunchError -> LaunchErrorDialog(vm, d)
+        is Dialog.AppPicker -> AppPickerDialog(vm, d)
         is Dialog.Message -> MessageDialog(vm, d)
         Dialog.Update -> UpdateDialog(vm)
         is Dialog.TextInput -> TextInputDialog(vm, d)
@@ -128,7 +130,13 @@ private fun EmulatorPicker(vm: LauncherViewModel, d: Dialog.EmulatorPicker) {
             Pad.Up -> { index = (index - 1).coerceAtLeast(0); true }
             Pad.Down -> { index = (index + 1).coerceAtMost(commands.size - 1); true }
             Pad.A -> { choose(index); true }
-            Pad.X -> { if (installed.getOrNull(index) == false) get(index); true }
+            Pad.X -> {
+                val command = commands.getOrNull(index)
+                if (command != null && vm.isAddedApp(command)) vm.removeEmulatorApp(d.system, command)
+                else if (installed.getOrNull(index) == false) get(index)
+                true
+            }
+            Pad.Y -> { if (game == null) vm.dialog = Dialog.AppPicker(d.system); true }
             Pad.B -> { vm.dialog = null; true }
             else -> true // modal: swallow everything else
         }
@@ -137,7 +145,13 @@ private fun EmulatorPicker(vm: LauncherViewModel, d: Dialog.EmulatorPicker) {
     val hints = buildList {
         add(Hint(Pad.A, "Use this", onClick = { choose(index) }))
         add(Hint(Pad.B, "Cancel", onClick = { vm.dialog = null }))
-        if (installed.getOrNull(index) == false) add(Hint(Pad.X, "Get emulator", onClick = { get(index) }))
+        val focusedCommand = commands.getOrNull(index)
+        if (focusedCommand != null && vm.isAddedApp(focusedCommand)) {
+            add(Hint(Pad.X, "Remove", onClick = { vm.removeEmulatorApp(d.system, focusedCommand) }))
+        } else if (installed.getOrNull(index) == false) {
+            add(Hint(Pad.X, "Get emulator", onClick = { get(index) }))
+        }
+        if (game == null) add(Hint(Pad.Y, "Add an emulator app", onClick = { vm.dialog = Dialog.AppPicker(d.system) }))
     }
     DialogFrame(hints) {
         Txt(
@@ -151,7 +165,7 @@ private fun EmulatorPicker(vm: LauncherViewModel, d: Dialog.EmulatorPicker) {
         )
         Spacer(Modifier.height(Space.SECTION_SMALL.u))
         if (commands.isEmpty()) {
-            Txt("ES-DE has no Android launch command for this system.", Type.body, Palette.inkBody, maxLines = 3)
+            Txt("No emulators known for this system yet. Press Y to add one of your installed apps.", Type.body, Palette.inkBody, maxLines = 3)
         } else {
             val state = rememberLazyListState()
             LaunchedEffect(index) { state.bringIntoView(index) }
@@ -486,3 +500,66 @@ private fun MatchPicker(vm: LauncherViewModel, d: Dialog.MatchPicker) {
         onCancel = { vm.dialog = null },
     )
 }
+
+/** Every installed app with an icon; A adds the focused one as this system's emulator. */
+@Composable
+private fun AppPickerDialog(vm: LauncherViewModel, d: Dialog.AppPicker) {
+    val apps = remember { vm.installedApps() }
+    var index by remember { mutableIntStateOf(0) }
+    fun back() {
+        vm.dialog = Dialog.EmulatorPicker(d.system)
+    }
+    fun add(i: Int) {
+        apps.getOrNull(i)?.let { vm.addEmulatorApp(d.system, it) }
+        vm.dialog = null
+    }
+    PadInput { button, repeat ->
+        when (button) {
+            Pad.Up -> { index = (index - accelerated(repeat)).coerceAtLeast(0); true }
+            Pad.Down -> { index = (index + accelerated(repeat)).coerceAtMost((apps.size - 1).coerceAtLeast(0)); true }
+            Pad.L1 -> { index = (index - APP_PAGE).coerceAtLeast(0); true }
+            Pad.R1 -> { index = (index + APP_PAGE).coerceAtMost((apps.size - 1).coerceAtLeast(0)); true }
+            Pad.A -> { add(index); true }
+            Pad.B -> { back(); true }
+            else -> true
+        }
+    }
+    val hints = listOf(
+        Hint(Pad.A, "Add as emulator", onClick = { add(index) }),
+        Hint(listOf(Pad.L1, Pad.R1), "Page"),
+        Hint(Pad.B, "Back", onClick = ::back),
+    )
+    DialogFrame(hints) {
+        Txt("Add an emulator app", Type.screenTitleSmall, Palette.ink)
+        Spacer(Modifier.height(Space.SM.u))
+        Txt(
+            "Pick the app that runs ${vm.system(d.system)?.info?.displayName ?: d.system} games. " +
+                "Everest opens it with the game's file, the way most emulators accept it.",
+            Type.bodySmall, Palette.inkSecondary, maxLines = 3,
+        )
+        Spacer(Modifier.height(Space.SECTION_SMALL.u))
+        val state = rememberLazyListState()
+        LaunchedEffect(index) { state.bringIntoView(index) }
+        val ring = Size.FOCUS_RING_LIGHT + Size.FOCUS_OFFSET
+        LazyColumn(
+            state = state,
+            modifier = Modifier.fillMaxWidth().heightIn(max = Size.BOX_ART_H.u),
+            contentPadding = PaddingValues(ring.u),
+            verticalArrangement = Arrangement.spacedBy(Space.LIST_GAP.u),
+        ) {
+            itemsIndexed(apps) { i, app ->
+                ListRow(
+                    focused = i == index,
+                    accent = Palette.white,
+                    padV = Space.ROW_V_SMALL,
+                    onClick = { if (i == index) add(i) else index = i },
+                ) {
+                    Txt(app.label, Type.rowTitle, Palette.ink, Modifier.weight(1f))
+                    Txt(app.pkg, Type.label, Palette.inkSecondary)
+                }
+            }
+        }
+    }
+}
+
+private const val APP_PAGE = 8
