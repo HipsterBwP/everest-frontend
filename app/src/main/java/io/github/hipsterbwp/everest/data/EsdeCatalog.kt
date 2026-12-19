@@ -18,16 +18,30 @@ class EsdeCatalog(
 ) {
     private val byFolder = systems.associateBy { it.folder.lowercase() }
     private val byName = systems.associateBy { it.name }
+    /** Folder, system and full names squashed ("Nintendo Switch 2" → "nintendoswitch2"), for loose matching. */
+    private val byLoose: Map<String, SystemDef> = buildMap {
+        for (s in systems) {
+            putIfAbsent(loose(s.folder), s)
+            putIfAbsent(loose(s.name), s)
+        }
+        for (s in systems) putIfAbsent(loose(s.fullName), s)
+    }
 
     fun system(name: String): SystemDef? = byName[name]
 
     /** Matches a ROMs subfolder name to a system, accepting a few common alternative names. */
     fun systemForFolder(folder: String): SystemDef? {
         val key = folder.lowercase()
-        return byFolder[key] ?: SystemMeta.folderAliases[key]?.let { byName[it] }
+        return byFolder[key]
+            ?: SystemMeta.folderAliases[key]?.let { byName[it] }
+            // "Switch 2", "SWITCH_2", "Nintendo Switch 2"…: ignore case, spaces and punctuation.
+            ?: byLoose[loose(folder)]
+            ?: SystemMeta.folderAliases[loose(folder)]?.let { byName[it] }
     }
 
     companion object {
+        private fun loose(name: String) = name.lowercase().filter { it.isLetterOrDigit() }
+
         fun load(assets: AssetManager): EsdeCatalog {
             val esde = assets.open("esde/es_systems.xml").use(::parseSystems)
             // Everest's own additions: new systems (Switch 2…) and extra launch options for ES-DE's.

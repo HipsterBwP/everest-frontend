@@ -317,6 +317,15 @@ private fun libraryItems(vm: LauncherViewModel, accent: Color, pickFolder: () ->
                 Txt(if (shown) "Shown" else "Hidden", Type.labelStrong, if (shown) Palette.ok else Palette.inkSecondary)
             }
         }
+    } + lib?.emptyFolders.orEmpty().map { (folder, types) ->
+        Item("empty-$folder") { _ ->
+            ListRow(false, accent, background = Palette.surface) {
+                Txt(
+                    "No games found in \"$folder\"" + if (types.isEmpty()) " (it's empty)." else " — it has ${types.joinToString(" ")} files, which that console doesn't use.",
+                    Type.label, Palette.inkSecondary, maxLines = 2,
+                )
+            }
+        }
     } + lib?.unknownFolders.orEmpty().takeIf { it.isNotEmpty() }?.let { unknown ->
         listOf(
             Item("unknown") { _ ->

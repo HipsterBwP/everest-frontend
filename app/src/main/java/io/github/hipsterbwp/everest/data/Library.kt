@@ -37,6 +37,8 @@ data class LibraryCache(
     val systems: List<ScannedSystem>,
     /** Subfolders that didn't match any known system. */
     val unknownFolders: List<String> = emptyList(),
+    /** Folders that matched a system but held no games it recognises, with the file types found there. */
+    val emptyFolders: Map<String, List<String>> = emptyMap(),
 )
 
 @Serializable
@@ -138,6 +140,7 @@ class LibraryScanner(private val resolver: ContentResolver, private val catalog:
         }
         val systems = ArrayList<ScannedSystem>()
         val unknown = ArrayList<String>()
+        val empty = LinkedHashMap<String, List<String>>()
         folders.forEachIndexed { i, folder ->
             val def = catalog.systemForFolder(folder.name)
             if (def == null) {
@@ -148,13 +151,25 @@ class LibraryScanner(private val resolver: ContentResolver, private val catalog:
                 if (games.isNotEmpty()) {
                     games.sortWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
                     systems += ScannedSystem(def.name, folder.name, games)
+                } else {
+                    empty[folder.name] = fileTypes(rootUri, folder.docId, depth = 0).sorted()
                 }
             }
             onProgress(i + 1, folders.size)
         }
         systems.sortBy { SystemMeta.info(catalog.system(it.name)!!).displayName.lowercase() }
-        return LibraryCache(rootUri.toString(), System.currentTimeMillis(), systems, unknown.sorted())
+        return LibraryCache(rootUri.toString(), System.currentTimeMillis(), systems, unknown.sorted(), empty)
     }
+
+    /** File extensions in a folder (two levels deep), to explain why it showed no games. */
+    private fun fileTypes(root: Uri, dirDocId: String, depth: Int): Set<String> =
+        children(root, dirDocId).flatMap { c ->
+            when {
+                c.name.startsWith(".") -> emptySet()
+                c.isDir -> if (depth < MAX_DEPTH) fileTypes(root, c.docId, depth + 1) else emptySet()
+                else -> setOfNotNull(c.name.substringAfterLast('.', "").lowercase().takeIf { it.isNotEmpty() }?.let { ".$it" })
+            }
+        }.toSet()
 
     private fun collectGames(root: Uri, dirDocId: String, extensions: Set<String>, out: MutableList<Game>, depth: Int) {
         val entries = children(root, dirDocId)
